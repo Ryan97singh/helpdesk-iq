@@ -1,6 +1,6 @@
 """Provider-agnostic contracts for the LLM gateway (Strategy pattern).
 
-Every provider (Claude, OpenAI, Azure OpenAI, OpenCode, Gemini, Mock) implements `LLMProvider`, so the rest of the
+Every provider (Claude, OpenAI, Azure OpenAI, OpenCode, Gemini, Groq, Mock) implements `LLMProvider`, so the rest of the
 app never imports a vendor SDK. Swapping or adding a vendor is a new class + one factory entry.
 """
 
@@ -21,6 +21,8 @@ PRICING: dict[str, tuple[float, float]] = {
     "glm-5.3": (0.56, 1.76),           # OpenCode Zen
     "glm-5.3-flash": (0.15, 0.50),     # OpenCode Zen
     "gemini-3.8-flash": (0.0, 0.0),    # Gemini free tier (paid tier is billed by Google)
+    "openai/gpt-oss-120b": (0.0, 0.0),  # Groq free tier
+    "openai/gpt-oss-20b": (0.0, 0.0),   # Groq free tier
     "mock-chat": (0.0, 0.0),
     "mock-fast": (0.0, 0.0),
 }

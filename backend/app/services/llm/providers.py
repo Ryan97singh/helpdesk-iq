@@ -201,6 +201,25 @@ class GeminiProvider(OpenAIProvider):
         self._models = {"chat": s.chat_model_gemini, "fast": s.fast_model_gemini}
 
 
+class GroqProvider(OpenAIProvider):
+    """Groq (fast inference for open models such as GPT-OSS and Llama) via its OpenAI-compatible
+    endpoint. Has a free tier and, unlike Gemini's free tier, no region restriction for our host."""
+
+    name = "groq"
+
+    def __init__(self, s: Settings) -> None:
+        import openai
+
+        self._openai = openai
+        self._client = openai.OpenAI(
+            api_key=s.groq_api_key,
+            base_url=s.groq_base_url,
+            max_retries=0,
+            timeout=s.llm_timeout_seconds,
+        )
+        self._models = {"chat": s.chat_model_groq, "fast": s.fast_model_groq}
+
+
 class MockProvider(LLMProvider):
     """Deterministic, offline provider: makes the demo and the test-suite runnable without API keys,
     and acts as the last-resort fallback so the UI degrades gracefully instead of erroring."""

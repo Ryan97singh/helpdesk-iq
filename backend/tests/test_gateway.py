@@ -183,3 +183,13 @@ def test_build_chain_includes_gemini_when_key_set():
     chain = build_chain(s)
     assert isinstance(chain[0], GeminiProvider) and chain[0].model_for("fast") == s.fast_model_gemini
     assert str(chain[0]._client.base_url) == s.gemini_base_url
+
+
+def test_build_chain_includes_groq_when_key_set():
+    from app.core.config import Settings
+    from app.services.llm.factory import build_chain
+    from app.services.llm.providers import GroqProvider
+
+    s = Settings(llm_provider="groq", llm_fallback_providers="mock", groq_api_key="test-key")
+    chain = build_chain(s)
+    assert isinstance(chain[0], GroqProvider) and chain[0].model_for("chat") == s.chat_model_groq

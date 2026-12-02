@@ -7,6 +7,7 @@ from app.services.llm.providers import (
     AzureOpenAIProvider,
     ClaudeProvider,
     GeminiProvider,
+    GroqProvider,
     MockProvider,
     OpenAIProvider,
     OpenCodeProvider,
@@ -19,6 +20,7 @@ PROVIDERS: dict[str, Callable[[Settings], LLMProvider]] = {
     "azure_openai": AzureOpenAIProvider,
     "opencode": OpenCodeProvider,
     "gemini": GeminiProvider,
+    "groq": GroqProvider,
     "mock": lambda _s: MockProvider(),
 }
 
@@ -28,6 +30,7 @@ REQUIRED_KEYS = {
     "azure_openai": "azure_openai_api_key",
     "opencode": "opencode_api_key",
     "gemini": "gemini_api_key",
+    "groq": "groq_api_key",
 }
 
 
