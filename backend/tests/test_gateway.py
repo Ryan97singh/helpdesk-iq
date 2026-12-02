@@ -132,3 +132,43 @@ def test_hosted_postgres_urls_get_sqlalchemy_driver():
     assert Settings(database_url="postgres://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"
     assert Settings(database_url="postgresql://u:p@h/db?sslmode=require").database_url.startswith("postgresql+psycopg://")
     assert Settings(database_url="sqlite:///x.db").database_url == "sqlite:///x.db"
+
+
+def test_build_chain_includes_opencode_when_key_set():
+    from app.core.config import Settings
+    from app.services.llm.factory import build_chain
+    from app.services.llm.providers import OpenCodeProvider
+
+    s = Settings(llm_provider="opencode", llm_fallback_providers="mock", opencode_api_key="test-key")
+    chain = build_chain(s)
+    assert isinstance(chain[0], OpenCodeProvider)
+    assert chain[0].model_for("chat") == s.chat_model_opencode
+    assert str(chain[0]._client.base_url).rstrip("/") == s.opencode_base_url
+
+
+def test_opencode_retries_structured_output_in_json_mode():
+    from types import SimpleNamespace
+
+    from app.core.config import Settings
+    from app.services.llm.base import LLMRequest, ProviderError
+    from app.services.llm.providers import OpenCodeProvider
+
+    p = OpenCodeProvider(Settings(opencode_api_key="test-key"))
+    calls = []
+
+    def create(**params):
+        calls.append(params)
+        if params["response_format"]["type"] == "json_schema":
+            raise ProviderError("opencode 400: response_format not supported", retryable=False)
+        msg = SimpleNamespace(content='{"category": "IT"}')
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg)], model="glm-5.3-flash",
+                               usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5))
+
+    p._client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    p._wrap = lambda exc: exc if isinstance(exc, ProviderError) else ProviderError(str(exc))
+    req = LLMRequest(system="triage", messages=[{"role": "user", "content": "printer"}], tier="fast",
+                     json_schema={"type": "object", "properties": {"category": {"type": "string"}}})
+    result = p.complete(req)
+    assert result.text == '{"category": "IT"}' and result.provider == "opencode"
+    assert [c["response_format"]["type"] for c in calls] == ["json_schema", "json_object"]
+    assert "JSON Schema" in calls[1]["messages"][0]["content"]

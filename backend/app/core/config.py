@@ -33,13 +33,15 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:5173"
 
     # LLM gateway
-    llm_provider: str = "claude"                    # claude | openai | azure_openai | mock
+    llm_provider: str = "claude"                    # claude | openai | azure_openai | opencode | mock
     llm_fallback_providers: str = "mock"            # comma separated, tried in order
     anthropic_api_key: str | None = None
     openai_api_key: str | None = None
     azure_openai_api_key: str | None = None
     azure_openai_endpoint: str | None = None
     azure_openai_api_version: str = "2024-10-21"
+    opencode_api_key: str | None = None
+    opencode_base_url: str = "https://opencode.ai/inference/openai/v1"
     # Model routing: a strong model for user-facing answers, a cheap one for classification.
     chat_model_claude: str = "claude-sonnet-5-5"
     fast_model_claude: str = "claude-haiku-5-5"
@@ -47,6 +49,8 @@ class Settings(BaseSettings):
     fast_model_openai: str = "gpt-4o-mini"
     azure_chat_deployment: str = "gpt-4o"
     azure_fast_deployment: str = "gpt-4o-mini"
+    chat_model_opencode: str = "glm-5.3"
+    fast_model_opencode: str = "glm-5.3-flash"
     llm_timeout_seconds: float = 60.0
     llm_max_retries: int = 2
     llm_cache_ttl_seconds: int = 3600

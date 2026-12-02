@@ -144,6 +144,46 @@ class AzureOpenAIProvider(OpenAIProvider):
         self._models = {"chat": s.azure_chat_deployment, "fast": s.azure_fast_deployment}
 
 
+class OpenCodeProvider(OpenAIProvider):
+    """OpenCode Zen: one API key for many vendors' models behind an OpenAI-compatible endpoint."""
+
+    name = "opencode"
+
+    def __init__(self, s: Settings) -> None:
+        import openai
+
+        self._openai = openai
+        self._client = openai.OpenAI(
+            api_key=s.opencode_api_key,
+            base_url=s.opencode_base_url,
+            max_retries=0,
+            timeout=s.llm_timeout_seconds,
+        )
+        self._models = {"chat": s.chat_model_opencode, "fast": s.fast_model_opencode}
+
+    def complete(self, req: LLMRequest) -> LLMResult:
+        try:
+            return super().complete(req)
+        except ProviderError as exc:
+            # Not every model behind the endpoint supports strict JSON-schema output. Retry once in
+            # plain JSON mode with the schema in the prompt instead of failing the triage call.
+            if not req.json_schema or exc.retryable:
+                raise
+            relaxed = LLMRequest(
+                system=f"{req.system}\n\nReply with only a JSON object matching this JSON Schema:\n"
+                       f"{json.dumps(req.json_schema)}",
+                messages=req.messages, tier=req.tier, max_tokens=req.max_tokens,
+            )
+            params = self._params(relaxed)
+            params["response_format"] = {"type": "json_object"}
+            try:
+                r = self._client.chat.completions.create(**params)
+            except Exception as exc2:
+                raise self._wrap(exc2) from exc2
+            return LLMResult(r.choices[0].message.content or "", self.name, r.model,
+                             r.usage.prompt_tokens, r.usage.completion_tokens)
+
+
 class MockProvider(LLMProvider):
     """Deterministic, offline provider: makes the demo and the test-suite runnable without API keys,
     and acts as the last-resort fallback so the UI degrades gracefully instead of erroring."""

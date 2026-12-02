@@ -97,7 +97,7 @@ export function Login() {
 
         {providers.data?.demo_mode && (
           <p className="mt-6 rounded-xl bg-indigo-50 p-4 text-sm text-indigo-900 ring-1 ring-indigo-100">
-            Public demo. AI answers come from Claude
+            Public demo. AI answers come from a hosted LLM (OpenCode Zen)
             {providers.data.daily_budget_usd > 0 && `, capped at $${providers.data.daily_budget_usd}/day; after that the app switches to an offline model`}
             . The first request may take up to a minute while the free-tier server wakes up.
           </p>

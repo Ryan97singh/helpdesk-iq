@@ -3,13 +3,20 @@ from functools import lru_cache
 
 from app.core.config import Settings, get_settings
 from app.services.llm.base import LLMProvider
-from app.services.llm.providers import AzureOpenAIProvider, ClaudeProvider, MockProvider, OpenAIProvider
+from app.services.llm.providers import (
+    AzureOpenAIProvider,
+    ClaudeProvider,
+    MockProvider,
+    OpenAIProvider,
+    OpenCodeProvider,
+)
 
 # Factory registry: adding a vendor (Gemini, Bedrock, ...) is one class + one line here.
 PROVIDERS: dict[str, Callable[[Settings], LLMProvider]] = {
     "claude": ClaudeProvider,
     "openai": OpenAIProvider,
     "azure_openai": AzureOpenAIProvider,
+    "opencode": OpenCodeProvider,
     "mock": lambda _s: MockProvider(),
 }
 
@@ -17,6 +24,7 @@ REQUIRED_KEYS = {
     "claude": "anthropic_api_key",
     "openai": "openai_api_key",
     "azure_openai": "azure_openai_api_key",
+    "opencode": "opencode_api_key",
 }
 
 

@@ -8,7 +8,7 @@ Built to show production-style **GenAI integration** in a full-stack app: Python
 
 | Area | What's implemented |
 |---|---|
-| **AI integration** | Multi-provider **LLM gateway**: Claude, OpenAI and Azure OpenAI (Strategy + Factory), plus an offline Mock |
+| **AI integration** | Multi-provider **LLM gateway**: Claude, OpenAI, Azure OpenAI and OpenCode Zen (Strategy + Factory), plus an offline Mock |
 | **Cost & performance** | Response cache (Redis), model routing (Sonnet for chat, Haiku for triage), skip the LLM when nothing relevant is retrieved, bounded history, per-call token/cost/latency accounting |
 | **Reliability** | Retries with exponential backoff + jitter on 429/5xx, **provider fallback chain**, graceful degradation, **daily LLM budget cap** |
 | **RAG** | Paragraph-aware chunking, embeddings, **hybrid retrieval** (pgvector HNSW + keyword rerank), cited, streamed answers (SSE) |
@@ -17,7 +17,7 @@ Built to show production-style **GenAI integration** in a full-stack app: Python
 | **Event-driven** | Uploads and tickets publish events; workers consume them via **Redis Streams consumer groups** (retries + dead-letter). SQS on AWS |
 | **Data** | PostgreSQL (relational + vectors), MongoDB for chat transcripts (DynamoDB on AWS), S3 for files |
 | **Observability** | JSON logs with request IDs, Prometheus metrics (HTTP + LLM tokens/cost/latency), `/health` + `/ready`, Grafana |
-| **Testing** | 33 pytest tests (gateway, auth, RAG, tickets, RBAC), Vitest unit tests, 12 Playwright E2E tests (desktop + mobile) |
+| **Testing** | 35 pytest tests (gateway, auth, RAG, tickets, RBAC), Vitest unit tests, 12 Playwright E2E tests (desktop + mobile) |
 | **DevOps** | Multi-stage Dockerfiles (non-root), docker-compose, Kubernetes (HPA, PDB, probes, Ingress), Terraform for AWS, GitHub Actions (lint, test, E2E, Trivy scan, OIDC deploy) |
 
 ## Quick start
