@@ -14,9 +14,9 @@ services:
     envVars:
       - key: DATABASE_URL          # Neon connection string (postgresql://...?sslmode=require)
         sync: false
-      - key: OPENCODE_API_KEY
+      - key: ANTHROPIC_API_KEY
         sync: false
-      - key: ANTHROPIC_API_KEY     # fallback while/if OpenCode is unavailable
+      - key: OPENCODE_API_KEY      # optional fallback provider
         sync: false
       - key: CORS_ORIGINS          # your Vercel URL, e.g. https://helpdesk-iq.vercel.app
         sync: false
@@ -25,9 +25,9 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: LLM_PROVIDER
-        value: opencode
+        value: claude
       - key: LLM_FALLBACK_PROVIDERS
-        value: claude,mock
+        value: opencode,mock
       - key: LLM_DAILY_BUDGET_USD
         value: "1"
       - key: RATE_LIMIT_PER_MINUTE
