@@ -96,7 +96,11 @@ class OpenAIProvider(LLMProvider):
         if isinstance(exc, (o.RateLimitError, o.APIConnectionError)):
             return ProviderError(f"{self.name}: {exc}", retryable=True)
         if isinstance(exc, o.APIStatusError):
-            return ProviderError(f"{self.name} {exc.status_code}: {exc.message}", retryable=exc.status_code >= 500)
+            # Some OpenAI-compatible APIs (e.g. Gemini) return the error body as a list, which leaves
+            # `message` as a bare "Error code: 400"; include the body so the log says why.
+            detail = exc.message if exc.body is None else f"{exc.message} {str(exc.body)[:300]}"
+            retryable = exc.status_code >= 500 or exc.status_code == 429
+            return ProviderError(f"{self.name} {exc.status_code}: {detail}", retryable=retryable)
         return ProviderError(f"{self.name}: {exc}", retryable=False)
 
     def _create(self, params: dict) -> LLMResult:
