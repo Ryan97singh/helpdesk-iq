@@ -146,7 +146,7 @@ def test_build_chain_includes_opencode_when_key_set():
     assert str(chain[0]._client.base_url).rstrip("/") == s.opencode_base_url
 
 
-def test_opencode_retries_structured_output_in_json_mode():
+def test_openai_compatible_retries_structured_output_in_json_mode():
     from types import SimpleNamespace
 
     from app.core.config import Settings
@@ -172,3 +172,14 @@ def test_opencode_retries_structured_output_in_json_mode():
     assert result.text == '{"category": "IT"}' and result.provider == "opencode"
     assert [c["response_format"]["type"] for c in calls] == ["json_schema", "json_object"]
     assert "JSON Schema" in calls[1]["messages"][0]["content"]
+
+
+def test_build_chain_includes_gemini_when_key_set():
+    from app.core.config import Settings
+    from app.services.llm.factory import build_chain
+    from app.services.llm.providers import GeminiProvider
+
+    s = Settings(llm_provider="gemini", llm_fallback_providers="mock", gemini_api_key="test-key")
+    chain = build_chain(s)
+    assert isinstance(chain[0], GeminiProvider) and chain[0].model_for("fast") == s.fast_model_gemini
+    assert str(chain[0]._client.base_url) == s.gemini_base_url

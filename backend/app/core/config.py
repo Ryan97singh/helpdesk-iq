@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:5173"
 
     # LLM gateway
-    llm_provider: str = "claude"                    # claude | openai | azure_openai | opencode | mock
+    llm_provider: str = "claude"                    # claude | openai | azure_openai | opencode | gemini | mock
     llm_fallback_providers: str = "mock"            # comma separated, tried in order
     anthropic_api_key: str | None = None
     openai_api_key: str | None = None
@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     azure_openai_api_version: str = "2024-10-21"
     opencode_api_key: str | None = None
     opencode_base_url: str = "https://opencode.ai/inference/openai/v1"
+    gemini_api_key: str | None = None
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
     # Model routing: a strong model for user-facing answers, a cheap one for classification.
     chat_model_claude: str = "claude-sonnet-5-5"
     fast_model_claude: str = "claude-haiku-5-5"
@@ -51,6 +53,8 @@ class Settings(BaseSettings):
     azure_fast_deployment: str = "gpt-4o-mini"
     chat_model_opencode: str = "glm-5.3"
     fast_model_opencode: str = "glm-5.3-flash"
+    chat_model_gemini: str = "gemini-3.8-flash"
+    fast_model_gemini: str = "gemini-3.8-flash"
     llm_timeout_seconds: float = 60.0
     llm_max_retries: int = 2
     llm_cache_ttl_seconds: int = 3600

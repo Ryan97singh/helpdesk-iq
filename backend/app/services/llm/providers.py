@@ -99,13 +99,30 @@ class OpenAIProvider(LLMProvider):
             return ProviderError(f"{self.name} {exc.status_code}: {exc.message}", retryable=exc.status_code >= 500)
         return ProviderError(f"{self.name}: {exc}", retryable=False)
 
-    def complete(self, req: LLMRequest) -> LLMResult:
+    def _create(self, params: dict) -> LLMResult:
         try:
-            r = self._client.chat.completions.create(**self._params(req))
+            r = self._client.chat.completions.create(**params)
         except Exception as exc:
             raise self._wrap(exc) from exc
         return LLMResult(r.choices[0].message.content or "", self.name, r.model,
                          r.usage.prompt_tokens, r.usage.completion_tokens)
+
+    def complete(self, req: LLMRequest) -> LLMResult:
+        try:
+            return self._create(self._params(req))
+        except ProviderError as exc:
+            # OpenAI-compatible endpoints (Gemini, OpenCode, ...) don't all support strict JSON-schema
+            # output. Retry once in plain JSON mode with the schema in the prompt instead of failing.
+            if not req.json_schema or exc.retryable:
+                raise
+            relaxed = LLMRequest(
+                system=f"{req.system}\n\nReply with only a JSON object matching this JSON Schema:\n"
+                       f"{json.dumps(req.json_schema)}",
+                messages=req.messages, tier=req.tier, max_tokens=req.max_tokens,
+            )
+            params = self._params(relaxed)
+            params["response_format"] = {"type": "json_object"}
+            return self._create(params)
 
     def stream(self, req: LLMRequest) -> Iterator[str | LLMResult]:
         try:
@@ -161,27 +178,23 @@ class OpenCodeProvider(OpenAIProvider):
         )
         self._models = {"chat": s.chat_model_opencode, "fast": s.fast_model_opencode}
 
-    def complete(self, req: LLMRequest) -> LLMResult:
-        try:
-            return super().complete(req)
-        except ProviderError as exc:
-            # Not every model behind the endpoint supports strict JSON-schema output. Retry once in
-            # plain JSON mode with the schema in the prompt instead of failing the triage call.
-            if not req.json_schema or exc.retryable:
-                raise
-            relaxed = LLMRequest(
-                system=f"{req.system}\n\nReply with only a JSON object matching this JSON Schema:\n"
-                       f"{json.dumps(req.json_schema)}",
-                messages=req.messages, tier=req.tier, max_tokens=req.max_tokens,
-            )
-            params = self._params(relaxed)
-            params["response_format"] = {"type": "json_object"}
-            try:
-                r = self._client.chat.completions.create(**params)
-            except Exception as exc2:
-                raise self._wrap(exc2) from exc2
-            return LLMResult(r.choices[0].message.content or "", self.name, r.model,
-                             r.usage.prompt_tokens, r.usage.completion_tokens)
+
+class GeminiProvider(OpenAIProvider):
+    """Google Gemini through its OpenAI-compatible endpoint (has a free tier via Google AI Studio)."""
+
+    name = "gemini"
+
+    def __init__(self, s: Settings) -> None:
+        import openai
+
+        self._openai = openai
+        self._client = openai.OpenAI(
+            api_key=s.gemini_api_key,
+            base_url=s.gemini_base_url,
+            max_retries=0,
+            timeout=s.llm_timeout_seconds,
+        )
+        self._models = {"chat": s.chat_model_gemini, "fast": s.fast_model_gemini}
 
 
 class MockProvider(LLMProvider):
